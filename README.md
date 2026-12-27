@@ -8,12 +8,13 @@ Instala las dependencias del archivo de bloqueo con `npm ci`. Copia `.env.exampl
 
 ## Vercel
 
-Importa la raíz del repositorio con el preset Other. Configura `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` antes de compilar. El archivo vercel.json configura la exportación web y las rutas del sitio.
+Vercel compila solo los paneles de src/portals y la portada de site. La exportación normal de Expo conserva la app móvil en src/app. Importa la raíz del repositorio con el preset Other. Configura `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` antes de compilar. El archivo vercel.json configura la exportación web y las rutas del sitio.
 
 | Ruta | Acceso |
 | --- | --- |
-| / | Clientes y repartidores |
+| / | Página promocional con enlace a la app alojada en Expo |
 | /merchant | Comercios |
 | /admin | Administración autorizada |
 
 Configura las redirecciones de Supabase Auth para el dominio publicado. No uses claves secretas en variables públicas.
+
