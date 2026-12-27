@@ -1,0 +1,2 @@
+// Use Supabase on all configured platforms. Keep offline fixtures for local development only.
+export const partnerMode = !__DEV__ || !!process.env.EXPO_PUBLIC_SUPABASE_URL || process.env.EXPO_PUBLIC_PARTNER_PREVIEW === '1';
