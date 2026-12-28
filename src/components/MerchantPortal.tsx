@@ -56,7 +56,7 @@ export function MerchantPortal() {
   const [uid, U] = useState(''),
     [email, E] = useState(''),
     [password, P] = useState(''),
-    [signup, A] = useState(true),
+    [signup, A] = useState(false),
     [error, X] = useState(''),
     [busy, B] = useState(false);
   async function login() {
@@ -132,7 +132,7 @@ export function MerchantPortal() {
           <Text style={ui.sub}>
             {signup
               ? 'Crea tu cuenta, confirma el correo y presenta los documentos de tu negocio. Podrás publicar productos cuando se apruebe tu solicitud.'
-              : 'Consulta tu solicitud, actualiza existencias y publica promociones.'}
+              : 'Entra con el correo y la contraseña que usaste al solicitar el alta del local. Una vez aprobado, podrás gestionar tus productos y promociones.'}
           </Text>
           <Field
             label="Correo del comercio"
@@ -191,6 +191,8 @@ function Commerce({ uid }: { uid: string }) {
     [shop, S] = useState<Shop | null>(null),
     [inventory, I] = useState<Inventory[]>([]);
   const [map, setMap] = useState(false);
+  const [section, selectSection] = useState('Productos');
+  const [search, setSearch] = useState('');
   const [form, F] = useState(empty),
     [draft, D] = useState<typeof product | null>(null),
     [files, L] = useState<Record<string, string>>({}),
@@ -237,6 +239,13 @@ function Commerce({ uid }: { uid: string }) {
       clearInterval(timer);
     };
   }, [refresh]);
+  const promotions = inventory.filter((i) => i.promo > 0);
+  const filtered = (section === 'Productos' ? inventory : promotions).filter(
+    (i) =>
+      (i.name + ' ' + i.unit)
+        .toLowerCase()
+        .includes(search.trim().toLowerCase())
+  );
   function pick(id: string) {
     if (busy) return;
     const input = document.createElement('input');
@@ -326,7 +335,9 @@ function Commerce({ uid }: { uid: string }) {
     B(true);
     const db = client.from('drinkalo_inventory');
     const res = await (
-      id ? db.update(data).eq('id', id) : db.insert({ ...data, shop: shop.id })
+      id
+        ? db.update(data).eq('id', id).eq('shop', shop.id)
+        : db.insert({ ...data, shop: shop.id })
     )
       .select('id')
       .single();
@@ -460,12 +471,49 @@ function Commerce({ uid }: { uid: string }) {
                   : 'Tu negocio está visible. '}
                 Los descuentos de productos disponibles aparecen en el carrusel.
               </Text>
+              {!draft && (
+                <>
+                  <Tabs
+                    items={['Productos', 'Promociones']}
+                    active={section}
+                    select={(v) => {
+                      selectSection(v);
+                      setSearch('');
+                      M('');
+                    }}
+                  />
+                  <Field
+                    label="Buscar por producto o presentación"
+                    value={search}
+                    set={setSearch}
+                  />
+                  <Text style={ui.sub}>
+                    {section === 'Productos'
+                      ? inventory.length + ' productos en el catálogo'
+                      : promotions.length +
+                        ' descuentos configurados. Para finalizar una promoción cambia el descuento a 0 %.'}
+                  </Text>
+                </>
+              )}
               {!draft ? (
                 <Action
                   dark
-                  title="+ Agregar producto"
+                  title={
+                    section === 'Productos'
+                      ? '+ Agregar producto'
+                      : '+ Crear promoción sobre un producto'
+                  }
                   go={() => {
                     M('');
+                    if (section === 'Promociones' && inventory.length) {
+                      selectSection('Productos');
+                      setSearch('');
+                      M(
+                        'Elige Editar en el producto y asigna un descuento entre 1 y 90 %.'
+                      );
+                      return;
+                    }
+                    selectSection('Productos');
                     D(product);
                   }}
                 />
@@ -517,6 +565,13 @@ function Commerce({ uid }: { uid: string }) {
                   <Action title="Cancelar" go={() => D(null)} />
                 </View>
               )}
+              {!draft && inventory.length > 0 && filtered.length === 0 && (
+                <Text style={ui.sub}>
+                  {search
+                    ? 'Sin resultados para esa búsqueda.'
+                    : 'Aún no tienes promociones.'}
+                </Text>
+              )}
               {!draft && !inventory.length && (
                 <Text style={ui.sub}>
                   Tu catálogo está vacío. Agrega el primer producto para recibir
@@ -524,15 +579,31 @@ function Commerce({ uid }: { uid: string }) {
                 </Text>
               )}
               {!draft &&
-                inventory.map((i) => (
+                filtered.map((i) => (
                   <View key={i.id} style={[ui.panel, ui.row]}>
                     <View style={{ flexGrow: 1, gap: 4 }}>
                       <Text style={ui.title}>
                         {i.name} · {i.unit}
                       </Text>
                       <Text style={ui.sub}>
-                        {money(i.price)} · {i.stock} uds · {i.promo}% dto. ·{' '}
-                        {i.visible ? 'Publicado' : 'Oculto'}
+                        {money(i.price)}
+                        {i.promo > 0
+                          ? ' → ' +
+                            money(
+                              Math.round((i.price * (100 - i.promo)) / 100)
+                            ) +
+                            ' (' +
+                            i.promo +
+                            '% dto.)'
+                          : ''}{' '}
+                        · {i.stock} uds ·{' '}
+                        {!i.visible
+                          ? 'Oculto'
+                          : i.stock === 0
+                            ? 'Agotado'
+                            : shop.hidden
+                              ? 'Negocio oculto'
+                              : 'Publicado'}
                       </Text>
                     </View>
                     <Action
