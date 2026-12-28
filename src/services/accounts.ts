@@ -5,7 +5,8 @@ export type AccountRole = 'client' | 'driver' | 'merchant';
 export async function authenticate(
   email: string,
   password: string,
-  registration?: { role: AccountRole; [k: string]: unknown }
+  registration?: { role: AccountRole; [k: string]: unknown },
+  merchantLogin = false
 ) {
   if (!client) throw Error('No se pudo conectar con Drinkalo.');
   const credentials = { email: email.trim().toLowerCase(), password };
@@ -37,12 +38,22 @@ export async function authenticate(
         : 'Revisa tu correo y contraseña.'
     );
   }
-  if (!data.session) return null;
+  if (!data.session) {
+    if (registration && data.user?.identities?.length === 0)
+      throw Error('Si ya tienes cuenta, inicia sesión con tu contraseña original. Volver a registrarte no la cambia.');
+    return null;
+  }
   const { data: member } = await client
     .from('drinkalo_members')
     .select('id,role,profile')
     .eq('id', data.session.user.id)
     .maybeSingle();
+  if (!member && merchantLogin && !registration) {
+    const claim = await client.rpc('drinkalo_claim_merchant');
+    if (claim.data === true) {
+      return { id: data.session.user.id, role: 'merchant' as const, email: credentials.email };
+    }
+  }
   if (!member || !['merchant', 'client', 'driver'].includes(member.role)) {
     await client.auth.signOut({ scope: 'local' });
     throw Error('Esta cuenta no tiene un perfil en la aplicación.');

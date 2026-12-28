@@ -172,7 +172,7 @@ function ManagerGate() {
             </Text>
             <Text style={ui.sub}>
               {panel
-                ? 'Administra los negocios, las órdenes y los pagos de Drinkalo.'
+                ? 'Si es tu primera vez, pulsa Crear contraseña y confirma el correo de la cuenta maestra.'
                 : 'Ingresa con el correo de tu invitación.'}
             </Text>
             {!client ? (
@@ -182,7 +182,7 @@ function ManagerGate() {
             ) : (
               <>
                 <Field
-                  label="Correo de la invitación"
+                  label="Correo del administrador"
                   type="email-address"
                   value={email}
                   set={setEmail}
@@ -215,7 +215,7 @@ function ManagerGate() {
                       title={
                         first
                           ? 'Ya tengo cuenta'
-                          : 'Primer acceso con invitación'
+                          : 'Primer acceso · Crear contraseña'
                       }
                       go={() => {
                         setFirst(!first);

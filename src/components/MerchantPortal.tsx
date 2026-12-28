@@ -73,7 +73,8 @@ export function MerchantPortal() {
       const user = await authenticate(
         email,
         password,
-        signup ? { role: 'merchant' } : undefined
+        signup ? { role: 'merchant' } : undefined,
+        true
       );
       P('');
       if (!user) {
